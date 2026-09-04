@@ -22,30 +22,19 @@ V1.2 相对加速     = 7.80696 / 3.45341 = 2.26065x
 - GPU：NVIDIA GeForce RTX 3080，Compute Capability 8.6，驱动 610.88。
 - CUDA：12.6.85。
 - 构建：Release，`sm_86`；测试前从当前源码重新构建 V1.1/V1.2。
-- 输入：`uf.dat`、`vf.dat`，float32，`2400 x 3600`，U/V 各
-  8,640,000 个值，总原始大小 69,120,000 bytes。
+- 输入：`uf.dat`、`vf.dat`，float32，`2400 x 3600`，U/V 各 8,640,000 个值，总原始大小 69,120,000 bytes。
 - 参数：`max_relative_eb=0.1`、`RADIUS=512`、`16x16` Lorenzo tile。
 - 每版先预热 5 次，随后正式运行 100 次；预热不计入结果。
-- 奇数 pair 使用 V1.1→V1.2，偶数 pair 使用 V1.2→V1.1；每版位于
-  position 1/2 各 50 次。
-- 每次运行都是一个新进程。先保留全部 100 次原始输出，再分别计算 V1.1、
-  V1.2 的初始 `total` 算术平均值与样本标准差。
-- 固定异常值规则为 `|total - 初始平均值| > 3 × 初始样本标准差`。阶段主表
-  删除对应版本的异常运行；配对统计则删除任一版本含异常运行的整个 pair。
+- 奇数 pair 使用 V1.1→V1.2，偶数 pair 使用 V1.2→V1.1；每版位于 position 1/2 各 50 次。
+- 每次运行都是一个新进程。先保留全部 100 次原始输出，再分别计算 V1.1、V1.2 的初始 `total` 算术平均值与样本标准差。
+- 固定异常值规则为 `|total - 初始平均值| > 3 × 初始样本标准差`。阶段主表删除对应版本的异常运行；配对统计则删除任一版本含异常运行的整个 pair。
 - 该规则只检查 `total`，不按单个阶段挑选样本，也不迭代反复删除。
 - 主表使用过滤后程序输出的算术平均值；未过滤结果和每个删除项同时保留。
-- 以测试开始时的当前工作区源码为准，本轮测试执行期间不再修改任何 `.cu`、
-  `.cuh` 或构建源码。测试前后四个关键文件的 SHA-256 保持不变。
+- 以测试开始时的当前工作区源码为准，本轮测试执行期间不再修改任何 `.cu`、`.cuh` 或构建源码。测试前后四个关键文件的 SHA-256 保持不变。
 
-本轮测试的 V1.2 已在 derive 开始 event 前分配并清零一个
-`num_elements*sizeof(T)=34,560,000 bytes` 的 warm-up buffer。该
-`cudaMalloc/cudaMemsetAsync` 不计入程序打印的 `derive_eb` 或 `total`。
-V1.2 主文件 SHA-256 为
-`92c894b689cabdb7867f47c137b167663f339fdd7f317be46548d0a686d1f84b`。
+本轮测试的 V1.2 已在 derive 开始 event 前分配并清零一个 `num_elements*sizeof(T)=34,560,000 bytes` 的 warm-up buffer。该 `cudaMalloc/cudaMemsetAsync` 不计入程序打印的 `derive_eb` 或 `total`。V1.2 主文件 SHA-256 为 `92c894b689cabdb7867f47c137b167663f339fdd7f317be46548d0a686d1f84b`。
 
-最终测试批次中，当前源码的 V1.2 Huffman `bklen` 为 `1024`，V1.1 为
-`8192`。测试使用的 `gpu_huffman_bridge.cu` SHA-256 为
-`c6117607bf29e167736d391eec3db1e6e5c8eacc79d898c94d96c8d70815d9ad`。
+最终测试批次中，当前源码的 V1.2 Huffman `bklen` 为 `1024`，V1.1 为 `8192`。测试使用的 `gpu_huffman_bridge.cu` SHA-256 为 `c6117607bf29e167736d391eec3db1e6e5c8eacc79d898c94d96c8d70815d9ad`。
 
 原始日志和统计文件位于：
 
@@ -104,8 +93,7 @@ V1.1/V1.2 各 100 份正式日志均包含一组完整计时，没有发现 CUDA
 | V1.1 |    7.80696 |      7.74200 |          0.46127 | 6.944–9.322 |
 | V1.2 |    3.45341 |      3.35400 |          0.41375 | 2.762–5.039 |
 
-98 个保留配对的 `V1.2 - V1.1` 平均值为 `-4.35338 ms`，中位数为
-`-4.31200 ms`，V1.2 在 98/98 个配对中更快。位置拆分结果如下：
+98 个保留配对的 `V1.2 - V1.1` 平均值为 `-4.35338 ms`，中位数为 `-4.31200 ms`，V1.2 在 98/98 个配对中更快。位置拆分结果如下：
 
 | 版本 | position 1 平均（ms） | position 2 平均（ms） |
 | ---- | --------------------: | --------------------: |
@@ -160,8 +148,7 @@ eq_dEb_V[i] = land_id;
 
 两版都执行相同的主体流程：生成 U/V flag、bitmask 和 count，执行两个长度为`n` 的 `thrust::exclusive_scan`，再运行两个 compact kernel。调用链分别位于[V1.1 zero-EB](../V1.1/cpszg_2d_v1.1.cu#L978-L1013) 和[V1.2 zero-EB](cpszg_2d_v1.2.cu#L890-L920)。
 
-差异是 V1.1 的融合 kernel 还接收 `eb_U/eb_V`，对每个位置读取 float EB，
-并在小于阈值时写回 replacement EB：
+差异是 V1.1 的融合 kernel 还接收 `eb_U/eb_V`，对每个位置读取 float EB，并在小于阈值时写回 replacement EB：
 
 ```cpp
 if (eb_U[i] <= threshold) eb_U[i] = replacement_eb;
@@ -172,7 +159,7 @@ if (eb_V[i] <= threshold) eb_V[i] = replacement_eb;
 
 ### 4. uniform_eb：V1.2 快 2.304x
 
-V1.1 对 U/V 分别启动一次 `kernel_uniformize_tile_eb`。每个 kernel 使用`16×16=256` 个 shared-memory ID 做树形最小值归约，随后把 tile 最小 ID 和重建后的 float EB 广播写回每个有效点：
+V1.1 对 U/V 分别启动一次 `kernel_uniformize_tile_eb`。每个 kernel 使用 `16×16=256` 个 32-bit shared-memory slot 做树形最小值归约，随后把 tile 最小 ID 和重建后的 float EB 广播写回每个有效点：
 
 ```cpp
 eq_eb[i] = tile_id;
@@ -181,7 +168,9 @@ eb[i] = (1ULL << (2 * tile_id)) * threshold;
 
 源码：[V1.1 reduction](../V1.1/tile_uniform_eb.cuh#L7-L43)，[两次调用](../V1.1/cpszg_2d_v1.1.cu#L1017-L1030)。
 
-V1.2 用一个 paired kernel 同时归约 U/V，warp 内使用 shuffle，只将两个最小ID 写入 compact tile 数组：
+V1.2 用一个 paired kernel 同时归约 U/V，并将 shared-memory 树形归约改为两级 warp-shuffle 归约。每个 warp 先通过 `__shfl_down_sync` 直接交换寄存器中的 U/V 局部最小值，再由 lane 0 把每个 warp 的结果写入 shared memory。整个 block 只需一次 `__syncthreads()`，随后由 warp 0 再做一次 shuffle 归约。相比之下，V1.1 的每个 kernel 都需要一次初始同步和 8 轮 shared-memory 树形归约同步。
+
+归约完成后，V1.2 只将两个最小 ID 写入 compact tile 数组：
 
 ```cpp
 tile_eq_dEb_U[tile_id] = min_U;
@@ -193,10 +182,15 @@ tile_eq_dEb_V[tile_id] = min_V;
 ```text
 ceil(2400 / 16) × ceil(3600 / 16)
 = 150 × 225
-= 33,750 bytes
+= 33,750 个 Eq2 元素
+= 33,750 × sizeof(Eq2) bytes
 ```
 
-它不再向 8,640,000 个位置广播 ID 和 float EB，因此时间由 `0.29358 ms`降到 `0.12739 ms`。
+本次测试的 `Eq2` 为 `uint8_t`，所以实际是每个分量 `33,750 bytes`，U/V 合计 `67,500 bytes`。
+
+V1.2 的加速来自三项改动的叠加：U/V 两次 kernel 合并为一次 paired kernel；warp shuffle 减少 shared-memory 读写和 block 级同步；以及不再向 8,640,000 个位置广播 ID 和 float EB。这些改动共同使该阶段的时间从 `0.29358 ms` 降到 `0.12739 ms`，整体加速 `2.304x`。
+
+该计时比较的是 V1.1 和 V1.2 的完整 `uniform_eb` 实现，因此不能从现有数据中分离 warp shuffle、kernel 合并和减少全局内存写入各自的单独贡献。若要量化 shuffle 本身的收益，需要保持输入、输出和 kernel 调用次数不变，只替换归约实现进行 A/B 测试。
 
 ### 5. Lorenzo：V1.2 快 5.393x
 
@@ -236,9 +230,7 @@ encode_decode_u2("eq_V", ...);
 hf_ms = hf_encode_ms[0] + hf_encode_ms[1];
 ```
 
-源码：[V1.1 Huffman bridge](../V1/gpu_huffman_u2_bridge.cu#L23-L67)，
-[U/V 串行](../V1/gpu_huffman_u2_bridge.cu#L95-L114)，
-[主程序汇总](../V1.1/cpszg_2d_v1.1.cu#L1155-L1167)。
+源码：[V1.1 Huffman bridge](../V1/gpu_huffman_u2_bridge.cu#L23-L67)，[U/V 串行](../V1/gpu_huffman_u2_bridge.cu#L95-L114)，[主程序汇总](../V1.1/cpszg_2d_v1.1.cu#L1155-L1167)。
 
 V1.2 创建 U/V 两个 stream 和两个 PHF buffer，并行运行两个 histogram，并发构建两个 CPU codebook；两个较重的 encode 仍然串行运行：
 
@@ -337,9 +329,7 @@ V1.2 = 96-byte header
      = 30,429,372 bytes
 ```
 
-源码：[V1.1 book length](../V1/gpu_huffman_u2_bridge.cu#L23-L32)，
-[当前 V1.2 book length](../gpu_huffman_bridge.cu#L670-L692)，
-[PHF reverse-book 大小公式](../../../external/cusz/codec/hf/include/hf_impl.hh#L147-L160)。
+源码：[V1.1 book length](../V1/gpu_huffman_u2_bridge.cu#L23-L32)，[当前 V1.2 book length](../gpu_huffman_bridge.cu#L670-L692)，[PHF reverse-book 大小公式](../../../external/cusz/codec/hf/include/hf_impl.hh#L147-L160)。
 
 ## 重建结果为什么不应因 V1.2 的这些优化变差
 
@@ -364,10 +354,7 @@ Tile-EB              = 33,750 bytes/field
 - 保留的 98 个完整配对中赢 98 次；
 - 当前相同量级的前置显存 warm-up 条件下，derive 减少 `0.71696 ms`；
 - Lorenzo 的 compact Tile-EB 数据路径贡献 `1.14739 ms` 的阶段差值；
-- Huffman 打印项贡献 `2.11960 ms` 的阶段差值，来源包括 histogram 并发和
-  两版字段的实际计时定义；Huffman encode kernel 本身没有改写；
+- Huffman 打印项贡献 `2.11960 ms` 的阶段差值，来源包括 histogram 并发和两版字段的实际计时定义；Huffman encode kernel 本身没有改写；
 - 独立 tile pack 被删除，uniform reduction 加速 `2.304x`；
-- 计入当前测试用 warm-up buffer 后，理论压缩工作区仍净减少约
-  `164.73 MiB`；
-- 当前 `bklen=1024` 使完整文件比 V1.1 小 28,672 bytes；其他 payload 数量
-  保持一致。
+- 计入当前测试用 warm-up buffer 后，理论压缩工作区仍净减少约 `164.73 MiB`；
+- 当前 `bklen=1024` 使完整文件比 V1.1 小 28,672 bytes；其他 payload 数量保持一致。
