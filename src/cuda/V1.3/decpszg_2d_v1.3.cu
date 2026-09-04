@@ -21,7 +21,7 @@
 
 namespace {
 
-constexpr int kRadius = 4096;
+constexpr int kRadius = 512;
 
 extern "C" void hf_u1_decode_from_blob(
     uint8_t* h_blob, size_t blob_len, size_t n,

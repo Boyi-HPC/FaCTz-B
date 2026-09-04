@@ -779,6 +779,8 @@ sz_compress_cp_preserve_2d_offline_gpu(const T * U, const T * V,
     size_t land_bitpack_capacity = (num_elements + 7) / 8;
     size_t zeroeb_mask_bytes = bitmask_word_bytes(num_elements);
     size_t land_count = 0;
+    T *warmup_buf = nullptr;
+    size_t warmup_bytes = num_elements * sizeof(T);
 
     cudaMalloc(&dU, r1 * r2 * sizeof(T));
     cudaMalloc(&dV, r1 * r2 * sizeof(T));
@@ -797,6 +799,7 @@ sz_compress_cp_preserve_2d_offline_gpu(const T * U, const T * V,
     uint32_t *d_zeb_U_cnt = nullptr, *d_zeb_V_cnt = nullptr;
     cudaMalloc(&d_zeb_U_cnt, sizeof(uint32_t));
     cudaMalloc(&d_zeb_V_cnt, sizeof(uint32_t));
+    cudaMalloc(&warmup_buf, warmup_bytes);
 
     auto release_compression_workspace = [&]() {
         if (dU) { cudaFree(dU); dU = nullptr; }
@@ -844,6 +847,8 @@ sz_compress_cp_preserve_2d_offline_gpu(const T * U, const T * V,
     if(debug_options.run_derive_eb){
         printf("\nRUN_DERIVE_EB\n");
         printf("gridSize_v2: %d, %d\n", gridSize_v2.x, gridSize_v2.y);
+        // 只用于 derive 前的 GPU 预热
+        cudaMemsetAsync(warmup_buf, 0, warmup_bytes, 0);
         cudaEventRecord(_ce0);
         derive_eb_offline_v2<<<gridSize_v2, blockSize_v2>>>(
             dU, dV, eq_dEb, eq_dEb_V, r1, r2, max_pwr_eb);

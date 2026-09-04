@@ -86,7 +86,7 @@ void hf_encode_decode_u2(
     size_t* out_encoded_len, float* out_encode_ms, float* out_decode_ms,
     uint8_t** out_h_blob)
 {
-    constexpr uint16_t bklen = 8192;   // 2 * RADIUS (4096); Phase1 shmem = 4*8192 = 32KB < 48KB V100 default
+    constexpr uint16_t bklen = 1024; 
 
     uint32_t* d_hist = nullptr;
     uint32_t* h_hist = nullptr;
