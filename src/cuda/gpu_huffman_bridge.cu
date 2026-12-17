@@ -673,7 +673,13 @@ extern "C" void run_gpu_huffman_u2_arrays_timed(
     size_t out_lens[2], float out_encode_ms[2], float out_decode_ms[2],
     uint8_t* out_h_blobs[2], float* out_parallel_wall_ms, float* out_kernel_ms)
 {
+    // Codebook length = 2 * quantization radius of the caller. The default (1024) matches radius 512;
+    // a build for a larger radius sets FACTZ_HF_TIMED_U2_BKLEN (8192 for radius 4096).
+#ifdef FACTZ_HF_TIMED_U2_BKLEN
+    constexpr uint16_t bklen = FACTZ_HF_TIMED_U2_BKLEN;
+#else
     constexpr uint16_t bklen = 1024;
+#endif
     auto stream_U = reinterpret_cast<cudaStream_t>(stream);
     cudaStream_t stream_V;
     cudaStreamCreateWithFlags(&stream_V, cudaStreamNonBlocking);

@@ -1,0 +1,8 @@
+CP verification:
+  orig=376  decomp=376  matched=376  FP=0  FN=0  type_mismatch=0
+  result: PASS
+Max rel_eb (max absolute error / original range):
+  U: 1.9354396486e-03  (max_abs=3.9012134075e-03, range=2.0156729817e+00)
+  V: 1.9296650587e-03  (max_abs=3.9060711861e-03, range=2.0242223740e+00)
+  overall: 1.9354396486e-03
+exit=0

@@ -1,0 +1,26 @@
+# Evidence for statements of the report that are not in summary.md (computed from the raw logs of this campaign)
+# 1. SHA-256 of the decompressed fields of the last repetition (U.out, V.out): equal hashes = bit-identical reconstructions
+ocean v15_hf U.out d018d1581dc2d3a1b0b2268e02345309183b2e3f90070e5cf94b82e4df960409 V.out b0a082b1cfc30faaee584c2ef30732ed613af4b074ff61bdabd2d6ad93a93149
+ocean v15_ans U.out d018d1581dc2d3a1b0b2268e02345309183b2e3f90070e5cf94b82e4df960409 V.out b0a082b1cfc30faaee584c2ef30732ed613af4b074ff61bdabd2d6ad93a93149
+ocean v15r4096_hf U.out d018d1581dc2d3a1b0b2268e02345309183b2e3f90070e5cf94b82e4df960409 V.out b0a082b1cfc30faaee584c2ef30732ed613af4b074ff61bdabd2d6ad93a93149
+ocean v15r4096_ans U.out d018d1581dc2d3a1b0b2268e02345309183b2e3f90070e5cf94b82e4df960409 V.out b0a082b1cfc30faaee584c2ef30732ed613af4b074ff61bdabd2d6ad93a93149
+ocean v16_t16 U.out b4a899221d724c6c88b56c841e9cf84b9b5d8556c2aba6bf22e209afb9f16ac1 V.out 0be1a8a431659b3a9baf82af455cc86ee8b02c31f6a2a3974bd725f16531be77
+cesm_tau v15_hf U.out 455874d738a0f700b58b65b64dfd3d827f95273a97088b85078915e75895a9b5 V.out 1c3a8766bbcbe40a645cf2cd4a4bd4d976830cd94afdba2c85cef8d7239276a0
+cesm_tau v15_ans U.out 455874d738a0f700b58b65b64dfd3d827f95273a97088b85078915e75895a9b5 V.out 1c3a8766bbcbe40a645cf2cd4a4bd4d976830cd94afdba2c85cef8d7239276a0
+cesm_tau v15r4096_hf U.out 455874d738a0f700b58b65b64dfd3d827f95273a97088b85078915e75895a9b5 V.out 1c3a8766bbcbe40a645cf2cd4a4bd4d976830cd94afdba2c85cef8d7239276a0
+cesm_tau v15r4096_ans U.out 455874d738a0f700b58b65b64dfd3d827f95273a97088b85078915e75895a9b5 V.out 1c3a8766bbcbe40a645cf2cd4a4bd4d976830cd94afdba2c85cef8d7239276a0
+cesm_tau v16_t16 U.out c42a92666a5aa4e7066b2cfedea8c02f7568a226919d6e9680549a8bdd713387 V.out 1b7599a717c09d19e68a999ef8dc4b9f943b9a87230c4fa8087c7182a50b908a
+# 2. V1.5 outlier counts (compressor log of repetition 1) and median CPU codebook build time over the repetitions (Huffman only, 'book=' in the log)
+ocean v15_hf outlier_U=719663 outlier_V=788103 zeroeb_U=123344 zeroeb_V=123345 land=2834141 cpu_codebook_ms_median=0.885 (n=30)
+ocean v15_ans outlier_U=719663 outlier_V=788103 zeroeb_U=123344 zeroeb_V=123345 land=2834141
+ocean v15r4096_hf outlier_U=120339 outlier_V=122317 zeroeb_U=123344 zeroeb_V=123345 land=2834141 cpu_codebook_ms_median=1.855 (n=30)
+ocean v15r4096_ans outlier_U=120339 outlier_V=122317 zeroeb_U=123344 zeroeb_V=123345 land=2834141
+cesm_tau v15_hf outlier_U=54836 outlier_V=55803 zeroeb_U=40181 zeroeb_V=55098 land=0 cpu_codebook_ms_median=0.855 (n=30)
+cesm_tau v15_ans outlier_U=54836 outlier_V=55803 zeroeb_U=40181 zeroeb_V=55098 land=0
+cesm_tau v15r4096_hf outlier_U=5667 outlier_V=4394 zeroeb_U=40181 zeroeb_V=55098 land=0 cpu_codebook_ms_median=1.615 (n=30)
+cesm_tau v15r4096_ans outlier_U=5667 outlier_V=4394 zeroeb_U=40181 zeroeb_V=55098 land=0
+# 3. Largest absolute error / value range of the field (verify.log, last repetition)
+ocean v15_hf max_abs_error_over_range=2.8659945552e-03
+ocean v16_t16 max_abs_error_over_range=2.8659945552e-03
+cesm_tau v15_hf max_abs_error_over_range=1.9354396486e-03
+cesm_tau v16_t16 max_abs_error_over_range=1.9354396486e-03

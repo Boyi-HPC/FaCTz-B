@@ -28,7 +28,27 @@ using namespace std;
 #define BLOCKSIZE_X 32 //default32
 #define BLOCKSIZE_Y 16 //default16
 #define NUM_PRE_THREAD 4
+// Quantization radius of the Lorenzo stage: a code is delta + RADIUS in [1, 2*RADIUS), 0 marks an
+// outlier. The default (512) is what cpszg_2d_v1_5 has always used. The build may set it instead
+// (FACTZ_V15_QUANT_RADIUS, e.g. 4096 for cpszg_2d_v1_5_r4096). The decoder (FACTZ_V15_DECODER_RADIUS)
+// and the ANS bridge (FACTZ_ANS_QUANT_RADIUS) must be built with the same value, and every Huffman
+// codebook must hold 2*RADIUS symbols (FACTZ_HF_TIMED_U2_BKLEN for the legacy timed path; the
+// GPU-resident path always uses 8192). The file records the radius as a tag in the header
+// (cucpsz_2d_format.hpp): none for the default 512, so default files are unchanged; log2(RADIUS)
+// otherwise, so that a decoder built for another radius refuses the file instead of mis-decoding it.
+#ifdef FACTZ_V15_QUANT_RADIUS
+#define RADIUS FACTZ_V15_QUANT_RADIUS
+#define FACTZ_V15_RADIUS_FROM_BUILD 1
+#else
 #define RADIUS 512
+#endif
+static_assert(RADIUS > 0 && 2 * RADIUS <= 8192,
+              "Codes 0..2*RADIUS-1 must fit the 8192-symbol Huffman codebooks of the GPU-resident "
+              "encoder and of the decoder");
+static_assert(cucpsz_radius_is_taggable(RADIUS),
+              "RADIUS must be a power of two: the .cucpsz header records log2(RADIUS)");
+// Radius tag written into every .cucpsz header (0 for the default radius 512).
+static constexpr uint32_t kQuantRadiusTag = cucpsz_radius_tag(RADIUS);
 
 template<typename T>
 struct ReplaceZero {
@@ -563,7 +583,7 @@ static double write_cucpsz(
     hdr.codec = static_cast<uint32_t>(codec);
     for (int i = 0; i < 4; i++) hdr.hf_blob_len[i] = hf_lens[i];
     hdr.land_bitpack_bytes = land_bitpack_bytes;
-    hdr.lorenzo_variant = lorenzo_variant;
+    hdr.lorenzo_variant = lorenzo_variant | (kQuantRadiusTag << kCucpszRadiusTagShift);
     hdr.lorenzo_tile_dim = lorenzo_tile_dim;
 
     using IoClock = std::chrono::steady_clock;
@@ -2074,6 +2094,10 @@ int main(int argc, char ** argv){
         fprintf(stderr, "Invalid codec '%s'; expected 'hf' or 'ans'\n", argv[6]);
         return 1;
     }
+#ifdef FACTZ_V15_RADIUS_FROM_BUILD
+    printf("quantization radius: %d (set by the build; .cucpsz radius tag %u)\n", RADIUS,
+           static_cast<unsigned>(kQuantRadiusTag));
+#endif
 
     printf("=== GPU warmup (untimed, synthetic 64x64 field) ===\n");
     const double warmup_seconds = warmup_offline_compress(codec);

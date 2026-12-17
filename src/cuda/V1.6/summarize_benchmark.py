@@ -12,8 +12,10 @@ import re
 import statistics
 import sys
 
-VARIANTS = [("v15_hf", "V1.5 Huffman"), ("v15_ans", "V1.5 ANS"), ("v16_t16", "V1.6 fixed-length, 16x16 tiles"),
-            ("v16_t8", "V1.6 fixed-length, 8x8 tiles")]
+VARIANTS = [("v15_hf", "V1.5 Huffman"), ("v15_ans", "V1.5 ANS"),
+            ("v15r4096_hf", "V1.5 Huffman, radius 4096"), ("v15r4096_ans", "V1.5 ANS, radius 4096"),
+            ("v16_t16", "V1.6 fixed-length, 16x16 tiles"), ("v16_t8", "V1.6 fixed-length, 8x8 tiles")]
+BASELINES = ("v15_hf", "v15_ans", "v15r4096_hf", "v15r4096_ans")
 STAGES = [("derive_eb", "derive_eb"), ("special_cls", "special_cls"), ("word_scan", "word_scan"),
           ("zero_pack", "zero_pack"), ("lorenzo", "lorenzo"), ("huffman", "huffman"), ("ans", "ans"),
           ("fl_encode", "fl_encode")]
@@ -156,9 +158,8 @@ def dataset(out_dir, name, r1, r2):
         print("| Variant | File bytes | Ratio | Compress ms, median (min) | GB/s | Decompress ms, median (min) | GB/s |")
         print("|---|---|---|---|---|---|---|")
         for r in rows:
-            print("| %s | %d | %.3f | %s (%.3f) | %.1f | %s (%.3f) | %.1f |" % (
-                r["label"], r["size"], r["cr"], fmt(r[c]), r[c]["min"], gb / (r[c]["median"] / 1e3),
-                fmt(r[dd]), r[dd]["min"], gb / (r[dd]["median"] / 1e3)))
+            cell = lambda s: "n/a | n/a" if s is None else "%s (%.3f) | %.1f" % (fmt(s), s["min"], gb / (s["median"] / 1e3))
+            print("| %s | %d | %.3f | %s | %s |" % (r["label"], r["size"], r["cr"], cell(r[c]), cell(r[dd])))
         print()
     print("Correctness of the file produced by the last repetition, decoded once more after the timed runs (critical points by factz_verify_cpszg_2d; points over their bound by factz_check_flcpsz_2d, which exists only for .flcpsz):\n")
     print("| Variant | Critical points original / decompressed / matched | False positive / false negative / type mismatch | Points over bound |")
@@ -177,13 +178,13 @@ def dataset(out_dir, name, r1, r2):
     for r in rows:
         if not r["key"].startswith("v16"):
             continue
-        for b in ("v15_hf", "v15_ans"):
+        for b in BASELINES:
             if b not in ref:
                 continue
             br = ref[b]
             cells = ["%+.1f%%" % ((r["cr"] / br["cr"] - 1) * 100)]
             for which in ("c_event", "d_event", "c_wall", "d_wall"):
-                cells.append(speedup_cell(br[which], r[which], rng))
+                cells.append("n/a" if br[which] is None or r[which] is None else speedup_cell(br[which], r[which], rng))
             slower = []
             for table in ("comp", "deco"):
                 pairs = [(br[table][i].get("event"), r[table][i].get("event")) for i in r[table] if i in br[table]]

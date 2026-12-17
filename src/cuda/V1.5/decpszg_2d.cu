@@ -19,7 +19,28 @@
 
 namespace {
 
+// Quantization radius used to turn codes back into deltas; it must equal the compressor's radius. The build
+// may set it (FACTZ_V15_DECODER_RADIUS, e.g. 4096 for decpszg_2d_v1_5_r4096). The line of the default is
+// matched textually by ../V1.6/CMakeLists.txt, which generates decpszg_2d_v1_5_r512 from this file.
+// kRadiusTag is the only .cucpsz radius tag (cucpsz_2d_format.hpp) this decoder accepts: the tag of
+// FACTZ_V15_DECODER_RADIUS, or 0 (untagged files of the default radius-512 compressor) in the default
+// builds, as before the tag existed.
+#ifdef FACTZ_V15_DECODER_RADIUS
+constexpr int kRadius = FACTZ_V15_DECODER_RADIUS;
+static_assert(cucpsz_radius_is_taggable(FACTZ_V15_DECODER_RADIUS),
+              "FACTZ_V15_DECODER_RADIUS must be a power of two: the .cucpsz header records log2(radius)");
+constexpr uint32_t kRadiusTag = cucpsz_radius_tag(FACTZ_V15_DECODER_RADIUS);
+#else
 constexpr int kRadius = 4096;
+constexpr uint32_t kRadiusTag = 0;
+#endif
+
+std::string describe_radius_tag(uint32_t tag)
+{
+    if (tag == 0) return "radius " + std::to_string(kCucpszUntaggedRadius) + " (untagged, default build)";
+    if (tag > kCucpszMaxRadiusTag) return "an invalid radius tag " + std::to_string(tag);
+    return "radius " + std::to_string(1L << tag) + " (radius tag " + std::to_string(tag) + ")";
+}
 constexpr float kThreshold = 1.0f / (1 << 20);
 
 void check_cuda(cudaError_t error, const char* operation)
@@ -96,14 +117,23 @@ HostCompressedPayload2D read_cucpsz_file(
             payload.header.r1 > std::numeric_limits<size_t>::max() / payload.header.r2) {
             throw std::runtime_error("Invalid dimensions in .cucpsz header");
         }
-        if (payload.header.lorenzo_variant > 1u) {
+        const uint32_t file_radius_tag = cucpsz_header_radius_tag(payload.header);
+        if (file_radius_tag != kRadiusTag) {
+            throw std::runtime_error(
+                "Quantization radius mismatch: the file was written with " +
+                describe_radius_tag(file_radius_tag) + ", this decoder reads only files with " +
+                describe_radius_tag(kRadiusTag) +
+                "; decode it with the decoder built for the file's radius");
+        }
+        if (cucpsz_header_has_unknown_variant_bits(payload.header) ||
+            cucpsz_header_lorenzo_variant(payload.header) > 1u) {
             throw std::runtime_error("Unsupported Lorenzo variant in .cucpsz header");
         }
 
         payload.r1 = static_cast<size_t>(payload.header.r1);
         payload.r2 = static_cast<size_t>(payload.header.r2);
         payload.n = payload.r1 * payload.r2;
-        payload.tile_variant = payload.header.lorenzo_variant == 1u;
+        payload.tile_variant = cucpsz_header_lorenzo_variant(payload.header) == 1u;
         payload.tile_dim = payload.header.lorenzo_tile_dim
             ? payload.header.lorenzo_tile_dim
             : static_cast<uint32_t>(LORENZO_TILE_DIM);
@@ -837,6 +867,10 @@ int main(int argc, char** argv)
         fprintf(stderr, "Invalid codec '%s'; expected 'hf' or 'ans'\n", argv[4]);
         return 1;
     }
+#ifdef FACTZ_V15_DECODER_RADIUS
+    printf("quantization radius: %d (set by the build; reads only .cucpsz radius tag %u)\n", kRadius,
+           static_cast<unsigned>(kRadiusTag));
+#endif
 
     using Clock = std::chrono::steady_clock;
     try {

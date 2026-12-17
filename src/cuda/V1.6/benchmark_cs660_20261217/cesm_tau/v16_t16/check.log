@@ -1,0 +1,10 @@
+Bound check (1800 x 3600, tile 16x16, max_pwr_eb 0.1):
+  land points: 0  not restored to zero: 0  non-zero in the original: 0
+  U: quantized=6439819  over bound=0  max |error|/bound=1.000000000  max |error|=0.00390121341
+     zero-EB points=40181 (mask bits 40181, header 40181)  not bit-identical=0
+     points per tile level: L1=1977525 L2=1905454 L3=1756044 L4=703030 L5=96998 L6=768
+  V: quantized=6424902  over bound=0  max |error|/bound=1.000000000  max |error|=0.00390607119
+     zero-EB points=55098 (mask bits 55098, header 55098)  not bit-identical=0
+     points per tile level: L1=2657924 L2=2077948 L3=1299829 L4=356712 L5=32233 L6=256
+  result: PASS
+exit=0

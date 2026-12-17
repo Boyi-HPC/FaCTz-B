@@ -25,7 +25,14 @@ namespace {
 #define CPSZ_ANS_CHUNK_BYTES (64 * 1024)
 #endif
 constexpr size_t kAnsChunkBytes = CPSZ_ANS_CHUNK_BYTES;
+// Centre of the quantization codes (= the compressor's quantization radius): codes are mapped to
+// zigzag(code - kQuantRadius) before the byte split and back after decoding. The build may set it
+// (FACTZ_ANS_QUANT_RADIUS, e.g. 4096 for the radius-4096 V1.5 targets); encoder and decoder must agree.
+#ifdef FACTZ_ANS_QUANT_RADIUS
+constexpr uint16_t kQuantRadius = FACTZ_ANS_QUANT_RADIUS;
+#else
 constexpr uint16_t kQuantRadius = 512;
+#endif
 constexpr char kAnsU16LegacyMagic[8] = {'C', 'P', 'A', 'N', 'S', 'U', '2', '\0'};
 constexpr char kAnsU16ZigzagMagic[8] = {'C', 'P', 'A', 'N', 'S', 'Z', '2', '\0'};
 

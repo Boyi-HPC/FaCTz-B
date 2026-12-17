@@ -1,0 +1,6 @@
+Sign-of-determinant critical-point check (1800 x 3600):
+  whole domain                       triangles=12949202  original=376  decompressed=376  FP=0  FN=0  type_mismatch=0
+  interior domain of the verifier    triangles=12927618  original=376  decompressed=376  FP=0  FN=0  type_mismatch=0
+  types in the original (whole domain): saddle=187, attracting=33, repelling=33, attracting focus=64, repelling focus=59
+  result: PASS
+exit=0

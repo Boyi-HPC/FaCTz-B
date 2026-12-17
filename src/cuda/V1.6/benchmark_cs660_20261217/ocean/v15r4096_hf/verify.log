@@ -1,0 +1,8 @@
+CP verification:
+  orig=20929  decomp=20929  matched=20929  FP=0  FN=0  type_mismatch=0
+  result: PASS
+Max rel_eb (max absolute error / original range):
+  U: 2.8659945552e-03  (max_abs=9.8994445801e-01, range=3.4541044617e+02)
+  V: 7.0572813508e-04  (max_abs=2.4998855591e-01, range=3.5422784424e+02)
+  overall: 2.8659945552e-03
+exit=0
