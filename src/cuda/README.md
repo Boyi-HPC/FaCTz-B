@@ -13,7 +13,8 @@ cuda/
 |-- V1.2/                paired tile EB 和并行 Huffman
 |-- V1.3/                fused special classification 与独立解压器
 |-- V1.4/                Huffman/ANS codec 切换
-`-- V1.5/                最终 GPU-resident app 压缩/解压路径
+|-- V1.5/                最终 GPU-resident app 压缩/解压路径
+`-- V1.6/                V1.5 的误差界阶段 + cuSZp 风格单 kernel 定长编码后端
 ```
 
 各版本可使用统一脚本一次构建：

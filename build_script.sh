@@ -164,7 +164,8 @@ cmake -S "${repo_root}" -B "${build_dir}" \
     -DFACTZ_BUILD_CUDA_V1_2=ON \
     -DFACTZ_BUILD_CUDA_V1_3=ON \
     -DFACTZ_BUILD_CUDA_V1_4=ON \
-    -DFACTZ_BUILD_CUDA_V1_5=ON
+    -DFACTZ_BUILD_CUDA_V1_5=ON \
+    -DFACTZ_BUILD_CUDA_V1_6=ON
 
 echo "Building all project targets..."
 cmake --build "${build_dir}" --parallel "${build_jobs}"
@@ -179,8 +180,11 @@ decpszg_2d_v1_3
 cpszg_2d_v1_4
 cpszg_2d_v1_5
 decpszg_2d_v1_5
+cpszg_2d_v1_6
+decpszg_2d_v1_6
 factz_decpszg_2d
 factz_verify_cpszg_2d
+factz_check_flcpsz_2d
 "
 
 for program in ${expected_programs}; do

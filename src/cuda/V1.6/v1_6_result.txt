@@ -1,0 +1,87 @@
+cd "<run>" && "cpszg_2d_v1_6" U.dat V.dat "2400" "3600" "0.1" "16"
+=== GPU warmup (untimed, synthetic 64x64 field) ===
+=== warmup done: 0.285627 s ===
+
+start Compression (codec=fl, tile=16x16)
+COMPRESS_TIME (GPU kernels only)
+  derive_eb  :    0.751 ms  (derive per-point EB IDs)
+  special_cls:    0.316 ms  (land/zeroEB masks + tile minimum EB)
+  word_scan  :    0.034 ms  (mask popcount + CUB U/V prefix scans)
+  zero_pack  :    0.077 ms  (ordered U/V zeroEB compaction)
+  fl_encode  :    0.375 ms  (U/V fixed-length kernels: quantize + predict + pack)
+  total      :    1.553 ms  (41.46 GiB/s)
+
+GPU_RESIDENT_E2E (warmed up with RANDOM dataset)
+  boundary   : device inputs/workspace ready -> compressed device segments ready
+  wall       :    1.731 ms  (37.19 GiB/s)
+  CUDA event :    1.615 ms  (same device-ready boundary)
+
+COMPRESSED_RESULT
+  zeroeb_U=123344  zeroeb_V=123345  land=2834141  tile=16x16
+  payload fl_U       : 8422937 bytes (39.4%)
+  payload fl_V       : 8663614 bytes (40.5%)
+  payload tile_dEb_U : 33750 bytes (0.2%)
+  payload tile_dEb_V : 33750 bytes (0.2%)
+  land bitpack       : 1080000 bytes (5.1%)
+  special U (zeroeb=123344 mask/val): 1573376 bytes (7.4%)
+    zeroeb U mask    : 1080000 bytes
+  special V (zeroeb=123345 mask/val): 1573380 bytes (7.4%)
+    zeroeb V mask    : 1080000 bytes
+  total              : 21380903 bytes
+FL_STREAM_STATS (8x8 blocks)
+  U: blocks=135000  all-zero=40566  anchor=63850  verbatim=0  mean width=7.56 bits
+  V: blocks=135000  all-zero=40569  anchor=59326  verbatim=0  mean width=7.79 bits
+Written U.dat.flcpsz
+COMPUTE_RATIO
+U compression ratio: 3.445641
+V compression ratio: 3.364897
+Overall compression ratio: 3.232791
+
+GPU_TRANSFER_TIME (excluded from GPU_RESIDENT_E2E)
+  input H2D : 0.016523 s
+  result D2H: 0.010915 s
+
+FILE_IO_TIME
+  read   : 0.052250 s
+  write  : 0.010292 s
+cd "<run>" && "decpszg_2d_v1_6" U.dat.flcpsz U.dat.out V.dat.out
+=== GPU warmup (untimed, synthetic 256x256 payload) ===
+=== warmup done: 0.241260 s ===
+
+Decompress: codec=fl r1=2400 r2=3600  tile=16  zeb_U=123344  zeb_V=123345
+  FL streams: U=8422937 bytes  V=8663614 bytes;  tile levels: 33750 bytes each
+
+GPU_RESIDENT_DECOMPRESSION_E2E (warmed up with RANDOM dataset)
+  boundary   : compressed device segments ready -> recovered U/V ready on GPU
+  wall       :    0.706 ms  (91.14 GiB/s)
+  CUDA event :    0.455 ms  (same device-ready boundary)
+
+DECOMPRESSION_PREPARE_TIME (excluded from GPU-resident E2E)
+  file read                 : 0.010536 s
+  alloc + H2D + init/config : 0.009229 s
+
+RECOVERED_OUTPUT_TIME (excluded from GPU-resident E2E)
+  recovered D2H : 0.039474 s
+  file write    : 0.040972 s
+Written U.dat.out
+Written V.dat.out
+"factz_verify_cpszg_2d" "<repo>/data/uf.dat" "<repo>/data/vf.dat" \
+	"<run>/U.dat.out" "<run>/V.dat.out" "2400" "3600"
+CP verification:
+  orig=20929  decomp=20929  matched=20929  FP=0  FN=0  type_mismatch=0
+  result: PASS
+Max rel_eb (max absolute error / original range):
+  U: 2.8659945552e-03  (max_abs=9.8994445801e-01, range=3.4541044617e+02)
+  V: 7.0572813508e-04  (max_abs=2.4998855591e-01, range=3.5422784424e+02)
+  overall: 2.8659945552e-03
+"factz_check_flcpsz_2d" "<repo>/data/uf.dat" "<repo>/data/vf.dat" "<run>/U.dat.flcpsz" \
+	"<run>/U.dat.out" "<run>/V.dat.out"
+Bound check (2400 x 3600, tile 16x16, max_pwr_eb 0.1):
+  land points: 2834141  not restored to zero: 0  non-zero in the original: 0
+  U: quantized=5682515  over bound=0  max |error|/bound=1.000000000  max |error|=0.989944458
+     zero-EB points=123344 (mask bits 123344, header 123344)  not bit-identical=0
+     points per tile level: L1=20750 L2=71061 L3=261304 L4=779765 L5=1715304 L6=1932681 L7=743578 L8=144760 L9=13056 L10=256
+  V: quantized=5682514  over bound=0  max |error|/bound=1.000000000  max |error|=0.249988556
+     zero-EB points=123345 (mask bits 123345, header 123345)  not bit-identical=0
+     points per tile level: L1=18058 L2=83659 L3=307369 L4=969214 L5=2005733 L6=1752752 L7=463010 L8=77343 L9=5376
+  result: PASS

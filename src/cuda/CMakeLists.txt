@@ -128,13 +128,21 @@ if(FACTZ_BUILD_CUDA_V1_4 OR FACTZ_BUILD_CUDA_V1_5)
       factz_ans
       factz::lorenzo
   )
+endif()
 
+if(FACTZ_BUILD_CUDA_V1_4 OR FACTZ_BUILD_CUDA_V1_5 OR FACTZ_BUILD_CUDA_V1_6)
   add_executable(factz_verify_cpszg_2d tools/verify_cpszg_2d.cpp)
   target_include_directories(
     factz_verify_cpszg_2d
     PRIVATE "${PROJECT_SOURCE_DIR}/include"
   )
   target_link_libraries(factz_verify_cpszg_2d PRIVATE FTK::libftk)
+  # FTKConfig.cmake records the absolute include directory of the place FTK was installed to. After the
+  # repository has been moved that path is stale, while the headers next to the package file still exist.
+  get_filename_component(_factz_ftk_prefix "${FTK_DIR}/../../.." ABSOLUTE)
+  if(EXISTS "${_factz_ftk_prefix}/include/ftk")
+    target_include_directories(factz_verify_cpszg_2d PRIVATE "${_factz_ftk_prefix}/include")
+  endif()
 endif()
 
 if(FACTZ_BUILD_CUDA_NAIVE)
@@ -163,4 +171,8 @@ endif()
 
 if(FACTZ_BUILD_CUDA_V1_5)
   add_subdirectory(V1.5)
+endif()
+
+if(FACTZ_BUILD_CUDA_V1_6)
+  add_subdirectory(V1.6)
 endif()

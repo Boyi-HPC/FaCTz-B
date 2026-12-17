@@ -1,6 +1,6 @@
 # FaCTz-B
 
-FaCTz-B 是二维向量场 critical-point preserving 有损压缩的 CUDA 实验项目。本仓库保留了从 naive 到 V1.5 的多个实现，便于复现构建、正确性验证和性能演进。
+FaCTz-B 是二维向量场 critical-point preserving 有损压缩的 CUDA 实验项目。本仓库保留了从 naive 到 V1.6 的多个实现，便于复现构建、正确性验证和性能演进。
 
 ## 依赖
 
@@ -9,7 +9,7 @@ FaCTz-B 是二维向量场 critical-point preserving 有损压缩的 CUDA 实验
 - 支持 C++17 的编译器、`make`、`git`；
 - CUDA Toolkit 和 `nvcc`；
 - ZSTD 开发库；
-- NVIDIA nvCOMP 5（构建 V1.4/V1.5 需要）；
+- NVIDIA nvCOMP 5（构建 V1.4/V1.5 需要；V1.6 不需要）；
 - FTK。`build_script.sh` 会在首次构建时克隆指定版本到 `external/ftk` 并安装到仓库内部。
 
 nvCOMP 根目录必须包含：
@@ -31,7 +31,7 @@ chmod +x build_script.sh
 ./build_script.sh
 ```
 
-脚本会构建 CPU targets、naive、V1、V1.1、V1.2、V1.3、V1.4、V1.5，以及公共解压和验证工具。可执行文件位于 `build/bin/`。
+脚本会构建 CPU targets、naive、V1、V1.1、V1.2、V1.3、V1.4、V1.5、V1.6，以及公共解压和验证工具。可执行文件位于 `build/bin/`。
 
 常用操作：
 
@@ -73,7 +73,7 @@ U.bin V.bin r1 r2 max_relative_eb
 data/uf.dat data/vf.dat 2400 3600 0.1
 ```
 
-V1.4/V1.5 还接受可选 codec 参数 `hf` 或 `ans`；不指定时默认为 `hf`。
+V1.4/V1.5 还接受可选 codec 参数 `hf` 或 `ans`；不指定时默认为 `hf`。V1.6 没有 codec 参数，可选的最后一个参数是 tile 边长 `16`（默认，与 V1.5 相同）、`8` 或 `32`。
 
 ## 运行各版本
 
@@ -90,6 +90,8 @@ V1.4/V1.5 还接受可选 codec 参数 `hf` 或 `ans`；不指定时默认为 `h
 | V1.4 ANS | `make -C src/cuda/V1.4 run CODEC=ans` | 生成 ANS `.cucpsz` |
 | V1.5 HF | `make -C src/cuda/V1.5 run CODEC=hf` | GPU-resident 压缩和独立解压 |
 | V1.5 ANS | `make -C src/cuda/V1.5 run CODEC=ans` | GPU-resident 压缩和独立解压 |
+| V1.6 | `make -C src/cuda/V1.6 run` | 定长编码后端的 GPU-resident 压缩和独立解压，生成 `.flcpsz` |
+| V1.6，8x8 tile | `make -C src/cuda/V1.6 run TILE=8` | 同上，每个 8x8 tile 一个误差级别 |
 
 自定义输入时覆盖 Makefile 变量：
 
@@ -120,9 +122,13 @@ make -C src/cuda/V1.4 run CODEC=ans RUN_DIR=$PWD/build/runs/v1.4/ans
 # V1.4 / V1.5：最后一个参数选择 entropy codec
 ./build/bin/cpszg_2d_v1_4 data/uf.dat data/vf.dat 2400 3600 0.1 hf
 ./build/bin/cpszg_2d_v1_5 data/uf.dat data/vf.dat 2400 3600 0.1 ans
+
+# V1.6：最后一个参数是可选的 tile 边长（16、8 或 32）
+./build/bin/cpszg_2d_v1_6 data/uf.dat data/vf.dat 2400 3600 0.1
+./build/bin/cpszg_2d_v1_6 data/uf.dat data/vf.dat 2400 3600 0.1 8
 ```
 
-压缩文件名由程序使用 `U` 输入名加 `.cucpsz` 得到，例如 `data/uf.dat.cucpsz`。
+压缩文件名由程序使用 `U` 输入名加 `.cucpsz` 得到，例如 `data/uf.dat.cucpsz`；V1.6 的扩展名是 `.flcpsz`，例如 `data/uf.dat.flcpsz`。
 
 独立解压命令：
 
@@ -138,6 +144,10 @@ make -C src/cuda/V1.4 run CODEC=ans RUN_DIR=$PWD/build/runs/v1.4/ans
 # V1.5 app 解压器
 ./build/bin/decpszg_2d_v1_5 \
   input.cucpsz U.out V.out ans
+
+# V1.6 解压器（tile 边长从文件头读取）
+./build/bin/decpszg_2d_v1_6 \
+  input.flcpsz U.out V.out
 ```
 
 codec 必须与压缩时一致。
@@ -162,6 +172,19 @@ make -C src/cuda/V1.5 verify CODEC=hf
 
 verifier 报告最大绝对/相对误差、RMSE、PSNR，以及原始和恢复向量场的 critical-point 匹配结果。
 
+V1.6 的 `verify` 在公共 verifier 之后还会运行 `factz_check_flcpsz_2d`：它只读取 `.flcpsz` 里的 tile 误差级别、land 位图和 zero-EB 掩码，在 CPU 上逐点检查恢复值是否落在该点所属 tile 的误差界内（zero-EB 点必须逐位相同，land 点必须为零）：
+
+```bash
+make -C src/cuda/V1.6 run
+make -C src/cuda/V1.6 verify
+
+./build/bin/factz_check_flcpsz_2d \
+  data/uf.dat data/vf.dat \
+  input.flcpsz U.out V.out
+```
+
+`src/cuda/V1.6/check_critical_points.py`（需要 numpy）是不依赖 FTK 的独立检查：对包含边界在内的所有三角形用行列式符号判据精确判定 critical point 的有无、类型以及是否恰好落在三角形的边上，并比较原始场和恢复场。`src/cuda/V1.6/robustness_tests.py BIN_DIR WORK_DIR`（需要 numpy）对边界尺寸、land、解析构造的 critical point、噪声、极端数值范围、NaN/Inf、非法参数和损坏文件跑 V1.6 往返和三种检查，输出 Markdown 报告；加 `--ocean U V` 和 `--tau U V` 还会测真实数据。
+
 ## Targets 和分析文档
 
 | 版本 | CMake target | 分析报告 |
@@ -173,5 +196,6 @@ verifier 报告最大绝对/相对误差、RMSE、PSNR，以及原始和恢复�
 | V1.3 | `cpszg_2d_v1_3`, `decpszg_2d_v1_3` | `src/cuda/V1.3/V1_3_ANALYSIS.md` |
 | V1.4 | `cpszg_2d_v1_4` | `src/cuda/V1.4/V1_4_ANALYSIS.md` |
 | V1.5 | `cpszg_2d_v1_5`, `decpszg_2d_v1_5` | `src/cuda/V1.5/V1_5_ANALYSIS.md` |
+| V1.6 | `cpszg_2d_v1_6`, `decpszg_2d_v1_6`, `factz_check_flcpsz_2d` | `src/cuda/V1.6/V1_6_ANALYSIS.md` |
 
 各报告记录了对应版本的正确性、性能数据、kernel 优化和论文对应关系。

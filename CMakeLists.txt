@@ -17,6 +17,7 @@ option(FACTZ_BUILD_CUDA_V1_2 "Build the V1.2 CUDA cpSZ-offline implementation" O
 option(FACTZ_BUILD_CUDA_V1_3 "Build the V1.3 CUDA cpSZ-offline implementation" OFF)
 option(FACTZ_BUILD_CUDA_V1_4 "Build the V1.4 CUDA cpSZ-offline implementation" OFF)
 option(FACTZ_BUILD_CUDA_V1_5 "Build the V1.5 GPU-resident CUDA cpSZ-offline implementation" OFF)
+option(FACTZ_BUILD_CUDA_V1_6 "Build the V1.6 implementation (V1.5 bounds + single-kernel fixed-length back end)" OFF)
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
